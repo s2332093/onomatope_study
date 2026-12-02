@@ -53,6 +53,7 @@ with ExitStack() as stack:
         assert other.get(base + '/f2').context['condition_options'] == match.context['condition_options']
 
         a = learner.get(base + '/f3')
+        learner.post('/b/word/' + word['id'] + '/meaning/check', data={'choice': word['id']})
         b = learner.get('/b/word/' + word['id'] + '/f3')
         questions = a.context['questions']
         for response in (b, learner.get(base + '/f3'), other.get(base + '/f3')):

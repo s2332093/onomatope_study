@@ -33,9 +33,9 @@ intro = c.get('/a/reference')
 assert '素性（10分）' in intro.text
 assert '文法形式の前接条件（全' not in intro.text
 assert '文法形式の条件と照合する' not in intro.text
-assert '前接条件の知識学習へ →' in intro.text and '全6語のフェーズ1' not in intro.text
+assert 'ホーム画面に戻る' in intro.text and '前接条件の知識学習へ' not in intro.text
 assert c.post('/a/reference/complete', data={'_study_participant': 'other'}).status_code == 409
-assert c.post('/a/reference/complete', data={'_study_participant': pid}, follow_redirects=False).headers['location'] == '/a/reference/grammar'
+assert c.post('/a/reference/complete', data={'_study_participant': pid}, follow_redirects=False).headers['location'] == '/a/'
 assert c.get('/a/').context['course']['phase1_words'] == set()
 for path in ('', '/f1/1'):
     lesson = c.get('/a/word/iraira' + path, follow_redirects=False)
@@ -100,11 +100,13 @@ for wid in main.WORD_BY_ID:
 
 for group in ('a', 'b'):
     for wid in ('iraira', 'zukizuki'):
+        if group == 'b':
+            c.post(f'/b/word/{wid}/meaning/check', data={'choice': wid})
         answers = {f'choice_{q["ord"]}': next(e['key'] for e in main.EXPRESSIONS if e['key'] != q['correct_key']) for q in main.PRACTICE[wid]}
         response = c.post(f'/{group}/word/{wid}/f3/check', data=answers, follow_redirects=False)
         state = learning_state.read(pid, main.STUDY_GROUPS['/' + group], wid)
         assert not state['context_passed']
-        if wid == 'iraira':
+        if group == 'a' and wid == 'iraira':
             assert response.status_code == 200 and f'href="/{group}/word/{wid}/complete"' in response.text
             completed = c.get(f'/{group}/word/{wid}/complete')
             assert completed.status_code == 200
@@ -113,7 +115,7 @@ for group in ('a', 'b'):
             assert f'href="/{group}/word/{wid}/complete"' not in response.text
             assert c.get(f'/{group}/word/{wid}/complete', follow_redirects=False).status_code == 303
     meaning = c.post(f'/b/word/iraira/meaning/check', data={'choice': 'bikkuri'})
-    assert not meaning.context['feedback']['ok'] and '/b/word/iraira/f3' in meaning.text
+    assert not meaning.context['feedback']['ok'] and '/b/word/iraira/f3' not in meaning.text
 
 for path in ('/b/reference', '/b/reference/grammar'):
     assert c.get(path).status_code == 404

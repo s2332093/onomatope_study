@@ -44,8 +44,8 @@
   {% if review_token %}<input type="hidden" name="review_token" value="{{ review_token }}">{% endif %}
   {% if demo_matching_answers %}
   <div class="card">
-    <button type="button" id="btnFillCorrect" class="btn btn-secondary">正解を一括入力</button>
-    <p class="muted small" style="margin-top:8px;">前接条件と線結びの正解をまとめて入力します．入力後は各文法形式の「判定」を押し，全形式が正解になったら「線結びを判定する」を押してください．</p>
+    <button type="button" id="btnFillCorrect" class="btn btn-secondary" data-check-url="{{ request.scope.get('study_prefix', '') }}/word/{{ word.id }}/f2/autofill/check">正解を一括入力</button>
+    <p class="muted small" style="margin-top:8px;">前接条件と線結びの正解をまとめて入力し，文脈の問題へ進みます．</p>
     <input type="hidden" name="demo_autofill_used" id="demoAutofillUsed" value="{{ '1' if demo_autofill_used else '0' }}">
   </div>
   {% endif %}
@@ -596,8 +596,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   {% if demo_matching_answers %}
   const demoAnswers = {{ demo_matching_answers|tojson }};
-  document.getElementById('btnFillCorrect').addEventListener('click', () => {
+  document.getElementById('btnFillCorrect').addEventListener('click', async () => {
     if (answerLocked || wholeCheckPending || pendingConditionChecks > 0) return;
+    if (window.studyPrepareSubmission && !window.studyPrepareSubmission(form, 'demo_autofill')) return;
     answerChanged();
     closeConditionPickers();
     const correctConditions = new Set(demoAnswers.conditions);
@@ -611,15 +612,43 @@ document.addEventListener("DOMContentLoaded", () => {
         picker.querySelector('.condition-choice').removeAttribute('aria-invalid');
       });
       refreshCondition(node);
-      conditionMessage(node, '「判定」を押して前接条件を確かめましょう．');
+      conditionMessage(node, '一括入力しています…');
     });
     Array.from(connections.keys()).forEach(removeConnection);
     demoAnswers.connections.forEach(key => createConnection(key, true));
     document.getElementById('demoAutofillUsed').value = '1';
     window.studyEvent?.('answer_change', {source:'demo_autofill', word:'iraira'});
     updateConditionProgress();
-    showMatchingStatus('正解を入力しました．各文法形式の「判定」を押し，全形式が正解になってから線結びを判定してください．');
     redrawLines();
+    const submittedData = new FormData(form);
+    wholeCheckPending = true;
+    form.querySelectorAll('button, input[type=checkbox]').forEach(el => el.disabled = true);
+    rightNodes.forEach(refreshCondition);
+    showMatchingStatus('文脈の問題へ進みます…');
+    try {
+      const response = await fetch(document.getElementById('btnFillCorrect').dataset.checkUrl, {
+        method:'POST', body:submittedData, headers:{'Accept':'application/json'},
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || '一括入力できませんでした．もう一度お試しください．');
+      if (!result.all_correct || !result.context_url) throw new Error('一括入力できませんでした．もう一度お試しください．');
+      window.studyRecordReceipt?.(response.headers.get('X-Study-Receipt'));
+      rightNodes.forEach(node => {
+        node.dataset.conditionsPassed = '1';
+        node.querySelectorAll('.condition-picker').forEach(picker => picker.classList.add('is-correct'));
+        conditionMessage(node, '○ 3つの前接条件が合っています．', 'correct');
+      });
+      updateConditionProgress();
+      answerLocked = true;
+      window.location.assign(result.context_url);
+    } catch (error) {
+      showMatchingStatus(error instanceof TypeError ? '一括入力できませんでした．もう一度お試しください．' : error.message, 'incorrect');
+    } finally {
+      wholeCheckPending = false;
+      form.querySelectorAll('button, input[type=checkbox]').forEach(el => el.disabled = answerLocked);
+      rightNodes.forEach(refreshCondition);
+      submitButton.disabled = answerLocked;
+    }
   });
   {% endif %}
 

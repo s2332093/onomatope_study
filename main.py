@@ -121,6 +121,9 @@ async def study_context(request: Request, call_next):
                 blocked = f'/word/{parts[1]}/f1/1'
             if blocked:
                 return RedirectResponse(prefix + blocked, status_code=303)
+    if request.state.study_group == "control" and current_path.startswith("/word/iraira/"):
+        if current_path.split('/')[3] in ('f3', 'complete') and not learner_state(request, 'iraira').get('meaning_passed'):
+            return RedirectResponse(prefix + '/word/iraira', status_code=303)
     submission = None
     if prefix and request.method == "POST" and request.scope["path"].endswith("/check"):
         # Save submitted selections, never arbitrary form text or personal information.
@@ -128,7 +131,7 @@ async def study_context(request: Request, call_next):
         form = await request.form()
         choices = {k: str(v)[:200] for k, v in form.multi_items()
                    if k == "choice" or k.startswith(("choice_", "opt_keys_", "spec_", "q_", "condition_")) or k in EXPR_BY_KEY}
-        result = {"answers": choices, "curriculum_version": "2026-11-24-knowledge-first"}
+        result = {"answers": choices, "curriculum_version": "2026-12-02-progression"}
         parts = request.scope["path"].strip("/").split("/")
         if len(parts) >= 3 and parts[0] == "word" and parts[1] in WORD_BY_ID:
             word = WORD_BY_ID[parts[1]]
@@ -145,6 +148,8 @@ async def study_context(request: Request, call_next):
                 if not condition_drill:
                     if is_demo_word(word):
                         result["demo_autofill_used"] = form.get("demo_autofill_used") == "1"
+                        if parts[3:5] == ['autofill', 'check']:
+                            result['grading_scope'] = 'demo_autofill'
                     result["correct_by_expression"] = {e["key"]: (choices.get(e["key"]) == "○") == expr_combines(cat, e) for e in EXPRESSIONS}
                 result["correct_by_condition"] = {r["id"]: r["ok"] for r in grade_conditions(form, parts[4] if condition_drill else None)[1]}
                 if condition_drill:
@@ -859,10 +864,14 @@ async def control_meaning_check(request: Request, word_id: str):
         return RedirectResponse("/", status_code=303)
     form = await request.form()
     feedback = chain_feedback(w, 1, form.get("choice", ""))
+    def remember_meaning(s):
+        s['meaning_passed'] = feedback['ok']
+        if not feedback['ok']:
+            s.update(context_passed=False, demo_context_reviewed=False)
+    update_learner(request, word_id, remember_meaning)
     return templates.TemplateResponse(request, "control_meaning.html", {
         "word": w, "question": None,
         "feedback": feedback, "hide_learning_navigation": not feedback["ok"],
-        "demo_can_continue": is_demo_word(w) and form.get('choice') in WORD_BY_ID,
         "retry_feedback": chain_retry_feedback(w, 1, form.get("choice", ""))})
 
 @app.get("/reference", response_class=HTMLResponse)
@@ -885,9 +894,8 @@ async def feature_knowledge_complete(request: Request):
     form = await request.form()
     if form.get('_study_participant') != request.state.participant:
         return HTMLResponse('利用者が変わりました．画面を読み込み直してください．', status_code=409)
-    course = course_progress(request)
     update_learner(request, '__course__', lambda s: s.update(features_known=True))
-    return RedirectResponse('/' if course['grammar_known'] else '/reference/grammar', status_code=303)
+    return RedirectResponse('/', status_code=303)
 
 
 @app.get('/reference/grammar', response_class=HTMLResponse)
@@ -1431,6 +1439,33 @@ async def condition_check(request: Request, word_id: str, expression_key: str):
     })
 
 
+@app.post('/word/{word_id}/f2/autofill/check')
+async def demo_autofill_check(request: Request, word_id: str):
+    """The A demonstration button confirms its supplied answers in one request."""
+    from fastapi.responses import JSONResponse
+    w = get_word(word_id)
+    if request.state.study_group != 'experiment' or not w or not is_demo_word(w):
+        return JSONResponse({'error': 'unknown exercise'}, status_code=404)
+    form = await request.form()
+    answers, results = grade_conditions(form)
+    cat = get_category(w)
+    if (form.get('demo_autofill_used') != '1' or not all(r['ok'] for r in results)
+            or any((form.get(e['key']) == '○') != expr_combines(cat, e) for e in EXPRESSIONS)):
+        return JSONResponse({'error': 'invalid_autofill', 'message': '一括入力できませんでした．もう一度お試しください．'}, status_code=422)
+    accepted = {}
+
+    def confirm(s):
+        if not s.get('matching_session') or form.get('_study_matching_session') != s['matching_session']:
+            return
+        s['matching_condition_checks'] = {e['key']: checked_condition_values(answers, e['key']) for e in EXPRESSIONS}
+        accepted['ok'] = True
+
+    update_learner(request, word_id, confirm)
+    if not accepted:
+        return JSONResponse({'error': 'matching_session_changed', 'message': '学習画面が更新されています．画面を読み込み直してください．'}, status_code=409)
+    return await f2_check(request, word_id)
+
+
 @app.post("/word/{word_id}/f2/check", response_class=HTMLResponse)
 async def f2_check(request: Request, word_id: str):
     w = get_word(word_id)
@@ -1617,13 +1652,11 @@ async def f3_check(request: Request, word_id: str):
                 "completed": q["frame"].replace("[ ？ ]", "〈" + correct[col] + "〉"),
             })
         passed = bool(results) and all(r["ok"] for r in results)
-        demo_can_continue = is_demo_word(w) and all(form.get(f'choice_{q["ord"]}') in EXPR_BY_KEY for q in PRACTICE[w['id']])
-        update_learner(request, word_id, lambda s: s.update(context_passed=passed, demo_context_reviewed=demo_can_continue))
+        update_learner(request, word_id, lambda s: s.update(context_passed=passed, demo_context_reviewed=False))
         return templates.TemplateResponse(request, "control_context_result.html", {
             "word": w, "results": results,
             "n_correct": sum(r["ok"] for r in results), "total": len(results),
             "hide_learning_navigation": not passed,
-            "demo_can_continue": demo_can_continue,
         })
     cat = get_category(w)
     form = await request.form()
@@ -1677,7 +1710,7 @@ async def word_complete(request: Request, word_id: str):
     if not w:
         return RedirectResponse("/")
     state = learner_state(request, word_id)
-    if not state.get("context_passed") and not (is_demo_word(w) and state.get('demo_context_reviewed')):
+    if not state.get("context_passed") and not (request.state.study_group == 'experiment' and is_demo_word(w) and state.get('demo_context_reviewed')):
         return RedirectResponse(f"/word/{word_id}/f3", status_code=303)
     update_learner(request, word_id, lambda s: s.update(completed=True, completed_via_demo=not state.get('context_passed')))
     if not state.get('context_passed'):
