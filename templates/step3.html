@@ -569,7 +569,7 @@ document.addEventListener("DOMContentLoaded", () => {
         node.dataset.conditionsPassed = reset.length ? '0' : '1';
         if (reset.length) {
           answerChanged();
-          conditionMessage(node, '× ' + reset.join('・') + 'を選び直してください．正しかった素性の選択は残しています．', 'incorrect');
+          conditionMessage(node, '× ' + reset.join('・') + 'を選び直してください．', 'incorrect');
           window.studyConditionReview({
             key, label:node.dataset.label, features:reset,
             focusTarget:node.querySelector('.condition-picker.is-incorrect summary'),
