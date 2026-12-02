@@ -16,7 +16,8 @@ _cipher = Fernet(base64.urlsafe_b64encode(hashlib.sha256((research.SECRET+':stud
 MAX_BYTES = 8*1024*1024
 MAX_RECORDS = 25000
 ALLOWED = {'page_view','click','answer_change','submit','page_hidden','page_visible','page_leave',
-           'heartbeat','page_snapshot','line_add','line_remove','conditions_toggle','study_finished'}
+           'heartbeat','page_snapshot','line_add','line_remove','conditions_toggle','study_finished',
+           'condition_review_open','condition_review_close'}
 
 
 def receipt(participant, group, path, detail, event_id, page_id, elapsed):

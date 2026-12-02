@@ -67,8 +67,12 @@ for card in knowledge.context['expr_cards']:
         assert '<td>'+value+'</td>' in knowledge.text
 for word in main.WORDS:
     for suffix in ('f1/5','f1/done','f2'):
-        page = c.get(f'/a/word/{word["id"]}/{suffix}').text
-        assert '関与しない' not in page and 'vol_na.svg' not in page
+        page = c.get(f'/a/word/{word["id"]}/{suffix}')
+        assert '関与しない' not in page.text and 'vol_na.svg' not in page.text
+        if suffix == 'f2':
+            assert page.context['expr_cards'] == knowledge.context['expr_cards']
+            assert '<dialog id="conditionReview"' in page.text
+            assert '/a/static/condition_review.js' in page.text
 
 # A former answer is now wrong, and an intentional word can match shidasu.
 old = {k:v for k,v in answers.items() if k != 'condition_shidasu_volition_none'}

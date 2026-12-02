@@ -1388,7 +1388,8 @@ async def f2_match(request: Request, word_id: str):
         "expression_numbers": {e['key']: i + 1 for i, e in enumerate(EXPRESSIONS)},
         "demo_autofill_used": is_demo_word(w) and preserve_conditions and state.get("demo_autofill_used", False),
         "condition_options": CONDITION_OPTIONS, "feature_names": FEATURE_NAME,
-        # Only the demonstration word receives an answer key in its page.
+        "expr_cards": expression_cards(),
+        # Only the demonstration word receives bulk-input and matching answers.
         "demo_matching_answers": {
             "connections": [e["key"] for e in EXPRESSIONS if expr_combines(cat, e)],
             "conditions": [f"condition_{e['key']}_{feature}_{code}"

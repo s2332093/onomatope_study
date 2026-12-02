@@ -114,3 +114,24 @@ assert p['seconds']==100.0 and p['clicks']==40 and p['attempts']==4,p
 with study_logging.connect() as db:
     assert db.execute("SELECT COUNT(*) FROM events WHERE event_id LIKE ?",(pid+':experiment:visit:snapshot:%',)).fetchone()[0]==4
 print('OK: grading independent of analytics, encrypted receipts, periodic/final saves, safe retry, deduplicated time/clicks, A/B isolation and private reports')
+
+# Knowledge-review events can share an autosave batch with ordinary operations.
+# Their viewing duration is distinct from cumulative page activity time.
+review_client=TestClient(main.app)
+review_client.post('/a/registration',data={'name':'前接条件ポップアップ記録確認_除外'})
+review_pid=research.identity(type('R',(),{'cookies':review_client.cookies})())
+review_events=[dict(event_id='review:'+str(i),page_id='review-page',elapsed_ms=i*10000,
+                   event_type=kind,detail={'path':'/a/word/zukizuki/f2','active_ms':20000+i*10000,
+                    'review_active_ms':i*10000,'expression':'shihajimeru','features':['action'],
+                    'review_version':'2026-12-02-10s'})
+               for i,kind in enumerate(('condition_review_open','condition_review_close','click'))]
+for _ in range(2):
+    saved=review_client.post('/a/api/events',json={'participant_id':review_pid,'events':review_events})
+    assert saved.status_code==200 and saved.json()['saved']==3
+with study_logging.connect() as db:
+    rows=db.execute('SELECT event_type,detail FROM events WHERE participant_id=? ORDER BY elapsed_ms',(review_pid,)).fetchall()
+assert len(rows)==3
+import json
+close_detail=json.loads(next(detail for kind,detail in rows if kind=='condition_review_close'))
+assert close_detail['review_active_ms']==10000 and close_detail['active_ms']==30000
+print('OK: review events autosave with ordinary events, retain distinct viewing time and deduplicate retries')
