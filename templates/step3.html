@@ -45,7 +45,7 @@
   {% if demo_matching_answers %}
   <div class="card">
     <button type="button" id="btnFillCorrect" class="btn btn-secondary" data-check-url="{{ request.scope.get('study_prefix', '') }}/word/{{ word.id }}/f2/autofill/check">正解を一括入力</button>
-    <p class="muted small" style="margin-top:8px;">前接条件と線結びの正解をまとめて入力し，文脈の問題へ進みます．</p>
+    <p class="muted small" style="margin-top:8px;">前接条件と線結びの正解をまとめて入力し，判定します．その後，「次へ」を押して文脈の問題に進みます．</p>
     <input type="hidden" name="demo_autofill_used" id="demoAutofillUsed" value="{{ '1' if demo_autofill_used else '0' }}">
   </div>
   {% endif %}
@@ -624,7 +624,7 @@ document.addEventListener("DOMContentLoaded", () => {
     wholeCheckPending = true;
     form.querySelectorAll('button, input[type=checkbox]').forEach(el => el.disabled = true);
     rightNodes.forEach(refreshCondition);
-    showMatchingStatus('文脈の問題へ進みます…');
+    showMatchingStatus('判定しています…');
     try {
       const response = await fetch(document.getElementById('btnFillCorrect').dataset.checkUrl, {
         method:'POST', body:submittedData, headers:{'Accept':'application/json'},
@@ -639,8 +639,14 @@ document.addEventListener("DOMContentLoaded", () => {
         conditionMessage(node, '○ 3つの前接条件が合っています．', 'correct');
       });
       updateConditionProgress();
+      showMatchingStatus('○ 正解です！', 'correct');
+      feedbackButton.hidden = true;
+      feedbackButton.removeAttribute('href');
+      nextLink.href = result.context_url;
+      nextLink.hidden = false;
+      actions.hidden = false;
       answerLocked = true;
-      window.location.assign(result.context_url);
+      status.scrollIntoView({behavior:'smooth', block:'center'});
     } catch (error) {
       showMatchingStatus(error instanceof TypeError ? '一括入力できませんでした．もう一度お試しください．' : error.message, 'incorrect');
     } finally {
