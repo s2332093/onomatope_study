@@ -3,7 +3,6 @@
   const dialog = document.getElementById('conditionReview');
   if (!dialog) return;
   const title = document.getElementById('conditionReviewTitle');
-  const prompt = document.getElementById('conditionReviewPrompt');
   const seconds = document.getElementById('conditionReviewSeconds');
   const duration = 10000;
   let current = null;
@@ -36,12 +35,11 @@
     else if (!document.hidden) timer = setTimeout(tick, Math.min(250, left));
   }
 
-  window.studyConditionReview = ({key, label, features, focusTarget}) => {
+  window.studyConditionReview = ({key, features, focusTarget}) => {
     // If two checks return together, restart ten seconds for the latest error.
     finish('replaced', false);
     current = {key, features, focusTarget, remaining:duration,
       activeSince:document.hidden ? null : performance.now()};
-    prompt.textContent = `「〜${label}」の${features.join('・')}を確認してください．色の付いた行が，今判定した文法形式です．`;
     let targetRow;
     dialog.querySelectorAll('[data-expression-key]').forEach(row => {
       const target = row.dataset.expressionKey === key;

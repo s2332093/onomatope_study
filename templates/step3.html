@@ -132,12 +132,11 @@
 
 <dialog id="conditionReview" class="condition-review" aria-labelledby="conditionReviewTitle" aria-describedby="conditionReviewPrompt conditionReviewTiming">
   <div class="condition-review-header">
-    <h2 id="conditionReviewTitle" tabindex="-1">前接条件を確認して覚えましょう</h2>
+    <h2 id="conditionReviewTitle" tabindex="-1">残念，不正解！</h2>
     <p id="conditionReviewTiming" class="condition-review-timing">あと<span id="conditionReviewSeconds">10</span>秒で閉じます</p>
   </div>
-  <p id="conditionReviewPrompt" class="condition-review-prompt"></p>
-  {% include "_grammar_conditions_table.html" %}
-  <p class="small muted condition-review-footer">10秒後に表が閉じます．覚えた前接条件で，もう一度選んでください．</p>
+  <p id="conditionReviewPrompt" class="condition-review-prompt">表を少しの間表示するので，正解を確認してください！</p>
+  {% with compact_grammar_table=true %}{% include "_grammar_conditions_table.html" %}{% endwith %}
 </dialog>
 <script src="{{ request.scope.get('study_prefix', '') }}/static/condition_review.js"></script>
 
@@ -148,12 +147,9 @@
   .condition-review h2 { margin:0;font-size:1.2rem; }
   .condition-review-timing { padding:4px 12px;border-radius:8px;background:var(--blue-soft);color:var(--blue);font-weight:700;white-space:nowrap; }
   .condition-review-prompt { margin-top:12px;font-weight:700;line-height:1.6; }
-  .condition-review .lesson-instruction { margin:8px 0 12px;font-size:.82rem;line-height:1.6; }
-  .condition-review .grammar-phase { display:none; }
   .condition-review .grammar-conditions-table { min-width:0 !important; }
   .condition-review .dtable th,.condition-review .dtable td { padding:8px 10px; }
   .condition-review .is-review-target > * { background:#fff0cb;color:#593a00;font-weight:700;box-shadow:inset 0 2px #bc7d16,inset 0 -2px #bc7d16; }
-  .condition-review-footer { margin-top:12px; }
   @media(max-width:600px) {
     .condition-review { padding:16px;width:calc(100% - 20px); }
     .condition-review h2 { font-size:1rem; }

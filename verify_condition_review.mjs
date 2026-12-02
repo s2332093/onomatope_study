@@ -18,9 +18,9 @@ function environment() {
     addEventListener(name, callback){this.handlers[name] = callback;},
     querySelectorAll(){return rows;},
   };
-  const title = {focused:0, focus(){this.focused++;}}, prompt = {}, seconds = {};
+  const title = {focused:0, focus(){this.focused++;}}, seconds = {};
   const nodes = {conditionReview:dialog,conditionReviewTitle:title,
-    conditionReviewPrompt:prompt,conditionReviewSeconds:seconds};
+    conditionReviewSeconds:seconds};
   const doc = {hidden:false,getElementById:id=>nodes[id],
     addEventListener(name, callback){handlers[name] = callback;}};
   const ctx = {document:doc,performance:{now:()=>now},
@@ -31,7 +31,7 @@ function environment() {
   };
   ctx.window = ctx;
   vm.runInNewContext(source, ctx);
-  return {dialog,rows,title,prompt,seconds,doc,events,focusTarget,
+  return {dialog,rows,title,seconds,doc,events,focusTarget,
     show(key='shihajimeru', target=focusTarget){ctx.studyConditionReview({key,label:key,features:['動作性'],focusTarget:target});},
     advance(ms){
       const end = now + ms;
@@ -53,7 +53,6 @@ function environment() {
   assert.equal(e.dialog.open, true);assert.equal(e.title.focused, 1);
   assert.equal(String(e.seconds.textContent), '10');
   assert.equal(e.rows[0].highlighted, true);assert.equal(e.rows[1].highlighted, false);
-  assert.match(e.prompt.textContent, /動作性/);
   let prevented = false;e.dialog.handlers.cancel({preventDefault(){prevented=true;}});
   assert.equal(prevented, true);assert.equal(e.dialog.open, true);
   e.advance(9999);assert.equal(e.dialog.open, true);assert.equal(String(e.seconds.textContent), '1');

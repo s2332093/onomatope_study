@@ -1,8 +1,8 @@
-<p class="lesson-instruction">「制限なし」は，その素性の値を問わないことを表します．「中・高」は，中または高の語が当てはまるという意味です．</p>
+{% if not compact_grammar_table|default(false) %}<p class="lesson-instruction">「制限なし」は，その素性の値を問わないことを表します．「中・高」は，中または高の語が当てはまるという意味です．</p>{% endif %}
 <div class="tscroll"><table class="dtable grammar-conditions-table" style="min-width:620px;">
-  <thead><tr><th scope="col">文法形式・局面</th><th scope="col">継続性</th><th scope="col">動作性</th><th scope="col">意志性</th></tr></thead>
+  <thead><tr><th scope="col">文法形式{% if not compact_grammar_table|default(false) %}・局面{% endif %}</th><th scope="col">継続性</th><th scope="col">動作性</th><th scope="col">意志性</th></tr></thead>
   <tbody>{% for c in expr_cards %}<tr data-expression-key="{{ c.expr.key }}">
-    <th scope="row">〜{{ c.expr.label }}<div class="small muted grammar-phase" style="margin-top:4px;">{{ c.expr.phase }}</div></th>
+    <th scope="row">〜{{ c.expr.label }}{% if not compact_grammar_table|default(false) %}<div class="small muted grammar-phase" style="margin-top:4px;">{{ c.expr.phase }}</div>{% endif %}</th>
     <td>{{ c.conditions.continuity }}</td><td>{{ c.conditions.action }}</td><td>{{ c.conditions.volition }}</td>
   </tr>{% endfor %}</tbody>
 </table></div>
