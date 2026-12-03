@@ -44,7 +44,7 @@ for path in ('', '/f1/1'):
 for path in ('/f2', '/f3'):
     assert c.get('/a/word/iraira' + path, follow_redirects=False).headers['location'] == '/a/word/iraira/f1/1'
 grammar = c.get('/a/reference/grammar')
-assert '前接条件（5分）' in grammar.text and '文法形式の前接条件（全10形式）' in grammar.text
+assert '前接条件（10分）' in grammar.text and '文法形式の前接条件（全10形式）' in grammar.text
 assert '全6語の素性の学習が終わりました' not in grammar.text
 assert c.post('/a/reference/grammar/complete', data={'_study_participant': 'other'}).status_code == 409
 assert c.post('/a/reference/grammar/complete', data={'_study_participant': pid}, follow_redirects=False).headers['location'] == '/a/'

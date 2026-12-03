@@ -176,7 +176,7 @@ assert intro_page.index('<summary>素性の一覧') < intro_page.index('<summary
 assert '素性の組み合わせと8つのカテゴリー' not in intro_page
 assert 'id="study-scope"' in intro_page
 assert intro_page.count('class="knowledge-tag"') == 3
-assert '学習時間は10分です' in intro_page and '前接条件（5分）' in intro_page
+assert '学習時間は10分です' in intro_page and '前接条件（10分）' in intro_page
 grammar = re.search(r'<section id="grammar".*?</section>', intro_page, re.S)[0]
 assert '<th>例</th>' not in grammar
 assert all(e['ok_example'] not in grammar for e in main.EXPRESSIONS)

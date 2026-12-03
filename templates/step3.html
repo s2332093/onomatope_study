@@ -121,12 +121,11 @@
 
   <p id="conditionsProgress" class="condition-progress" role="status" style="margin:16px 0 10px;">前接条件の判定：{{ checked_expressions|length }} / {{ expressions|length }}形式が正解</p>
   <button type="submit" class="btn btn-primary" id="matchingSubmit" aria-describedby="conditionsProgress" data-prerequisites-pending="{{ 'false' if checked_expressions|length == expressions|length else 'true' }}">{% if context_review %}線結びを確認して文脈問題へ{% else %}線結びを判定する{% endif %} →</button>
-  <a href="{{ request.scope.get('study_prefix', '') }}/word/{{ word.id }}/f1/done" class="btn btn-secondary" style="margin-left:12px;">← この語の素性を確認する</a>
 </form>
 
 <div id="matchingStatus" class="feedback-banner" role="status" hidden style="margin-top:18px;"></div>
 <div id="matchingActions" class="feedback-actions" hidden style="margin:14px 0;">
-  <a class="btn btn-secondary" id="showMatchingFeedback" hidden>フィードバックを見る</a>
+  <a class="btn btn-primary" id="showMatchingFeedback" hidden>フィードバックを見る</a>
   <a class="btn btn-primary" id="matchingNext" hidden>{% if context_review %}文脈問題に戻る{% else %}次へ：場面・文脈の問題{% endif %} →</a>
 </div>
 
